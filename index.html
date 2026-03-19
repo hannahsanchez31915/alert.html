@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<style>
+
+body{
+background:transparent;
+font-family:Arial;
+overflow:hidden;
+}
+
+/* ALERT BOX */
+
+.alertBox{
+position:absolute;
+top:120px;
+left:50%;
+transform:translateX(-50%);
+background:linear-gradient(135deg,#ffd6e7,#ffc0db);
+padding:20px 40px;
+border-radius:20px;
+box-shadow:0 0 20px rgba(255,182,193,.6);
+font-size:28px;
+font-weight:bold;
+color:#ff4fa0;
+display:none;
+animation:pop .4s ease;
+}
+
+@keyframes pop{
+0%{transform:translateX(-50%) scale(.6)}
+100%{transform:translateX(-50%) scale(1)}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="alert" class="alertBox"></div>
+
+<script>
+
+/* CONNECT TO TIKFINITY */
+
+const socket = new WebSocket("ws://localhost:21213/")
+
+socket.onopen = () => {
+console.log("Connected to TikFinity")
+}
+
+socket.onmessage = (event) => {
+
+let msg = JSON.parse(event.data)
+
+console.log(msg)
+
+/* FOLLOW ALERT */
+
+if(msg.event === "follow"){
+showAlert(msg.data.nickname + " followed 💗")
+updateFollowers()
+}
+
+/* GIFT ALERT */
+
+if(msg.event === "gift"){
+
+let user = msg.data.nickname
+let gift = msg.data.giftName
+let amount = msg.data.repeatCount
+
+showAlert(user + " sent " + gift + " x" + amount + " 🎁")
+
+updateTopGifter(user, amount)
+
+}
+
+/* LIKE ALERT */
+
+if(msg.event === "like"){
+showAlert(msg.data.nickname + " liked the stream 👍")
+}
+
+/* SHARE ALERT */
+
+if(msg.event === "share"){
+showAlert(msg.data.nickname + " shared the stream 🔄")
+}
+
+/* USER JOIN */
+
+if(msg.event === "roomUser"){
+showAlert(msg.data.nickname + " joined 💬")
+}
+
+}
+
+/* ALERT FUNCTION */
+
+function showAlert(text){
+
+const box = document.getElementById("alert")
+
+box.innerText = text
+box.style.display = "block"
+
+setTimeout(()=>{
+box.style.display="none"
+},3500)
+
+}
+
+/* FOLLOWER GOAL */
+
+let followers = 954
+let goal = 1000
+
+function updateFollowers(){
+
+followers++
+
+localStorage.setItem("followers",followers)
+
+}
+
+/* TOP GIFTER */
+
+let gifterScores = {}
+
+function updateTopGifter(user,amount){
+
+if(!gifterScores[user]){
+gifterScores[user] = 0
+}
+
+gifterScores[user]+=amount
+
+let top = Object.keys(gifterScores).reduce((a,b)=>
+gifterScores[a] > gifterScores[b] ? a : b)
+
+localStorage.setItem("topgifter",top)
+localStorage.setItem("topgiftcount",gifterScores[top])
+
+}
+
+</script>
+
+</body>
+</html>
